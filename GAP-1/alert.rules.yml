@@ -1,0 +1,47 @@
+groups:
+  - name: bakery17-docker-alerts
+    rules:
+      - alert: TargetDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }}/{{ $labels.instance }} is down"
+          description: "Prometheus не может собрать метрики с {{ $labels.instance }} job {{ $labels.job }}."
+
+      - alert: HTTPProbeFailed
+        expr: probe_success{job="blackbox-cms-http"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "CMS HTTP probe failed"
+          description: "Blackbox probe не смогла успешно проверить CMS."
+
+      - alert: MySQLDown
+        expr: mysql_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "MySQL/MariaDB is down"
+          description: "БД недоступна."
+
+      - alert: HighNodeCPU
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "Загрузка CPU выше 85% более 5 минут."
+
+      - alert: LowRootDiskSpace
+        expr: (node_filesystem_avail_bytes{mountpoint=~"/|/host/root",fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{mountpoint=~"/|/host/root"}) * 100 < 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Свободное место на корневом разделе меньше 10%."
